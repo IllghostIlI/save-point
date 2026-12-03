@@ -1,0 +1,910 @@
+<!doctype html><html><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Save Point Recap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Figtree:wght@400;500;700&display=swap">
+<style>
+/* Layout: a single landing column that hands off to a full-screen, story-style slide stage (one stat per screen, game "save file" framing). Single dark arcade look by choice. */
+:root{
+  --void:#100e26; --panel:#1c1a42; --panel-2:#26235c; --line:#363285;
+  --ink:#f3f1ff; --muted:#a6a3d4;
+  --blurple:#8483ff; --pink:#ff74b4; --gold:#ffd04d; --mint:#63e8ba;
+  --f-display:"Chakra Petch","Trebuchet MS",system-ui,sans-serif;
+  --f-label:"JetBrains Mono",ui-monospace,"Courier New",monospace;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{
+  background:var(--void); color:var(--ink); font-family:var(--f-body); font-size:16px; line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-image:radial-gradient(var(--line) 1px,transparent 1.5px); background-size:28px 28px;
+}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.label{font-family:var(--f-label);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+canvas.sprite{image-rendering:pixelated;display:block}
+
+/* ---------- landing ---------- */
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 56px;display:grid;gap:40px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-size:22px;font-weight:700;letter-spacing:.02em}
+.chip{font-family:var(--f-label);font-size:11px;padding:3px 8px;border:2px solid var(--line);color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:40px;align-items:start}
+@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(38px,6.4vw,68px);line-height:1;margin:0 0 18px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--gold)}
+.lede{color:var(--muted);max-width:56ch;margin:0 0 26px;font-size:17px}
+.drop{border:3px dashed var(--line);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:24px;display:grid;gap:16px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--gold);background:var(--panel-2)}
+.drop h2{font-family:var(--f-display);font-size:22px;margin:0}
+.drop p{margin:0;color:var(--muted);font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font-family:var(--f-label);font-size:13px;text-transform:uppercase;letter-spacing:.06em;padding:12px 16px;border:0;background:var(--blurple);color:#0d0b22;box-shadow:4px 4px 0 #0a0820;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #0a0820}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #0a0820}
+.btn.gold{background:var(--gold)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.ghost:hover{border-color:var(--muted)}
+.lock{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)}
+.lock b{color:var(--mint);font-weight:700}
+.progress{display:grid;gap:12px}
+.meter{height:18px;border:2px solid var(--line);background:var(--void);position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(90deg,var(--mint) 0 10px,transparent 10px 13px);transition:width .2s}
+.status{font-family:var(--f-label);font-size:12px;color:var(--ink);letter-spacing:.05em;min-height:1.5em}
+.sub{font-size:13px;color:var(--muted);min-height:1.4em;font-variant-numeric:tabular-nums}
+.err{color:var(--pink);font-size:15px}
+.years{display:flex;flex-wrap:wrap;gap:8px}
+.year{border:2px solid var(--line);background:var(--void);padding:8px 12px;text-align:left;display:grid;gap:0}
+.year b{font-family:var(--f-display);font-size:22px;line-height:1.1}
+.year span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.year[aria-pressed="true"]{border-color:var(--gold);background:var(--panel-2)}
+.side{display:grid;gap:12px;justify-items:center}
+.side .label{justify-self:center}
+
+/* the collectible card (landing preview + reveal) */
+.card{--c:var(--blurple);width:min(300px,100%);aspect-ratio:5/7;max-width:100%;background:var(--panel);border:4px solid var(--c);box-shadow:8px 8px 0 #0a0820,inset 0 0 0 4px var(--void);padding:22px 20px;display:grid;grid-template-rows:auto 1fr auto;gap:10px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.025) 3px 4px);pointer-events:none}
+.card .yr{display:flex;justify-content:space-between;font-family:var(--f-label);font-size:11px;color:var(--c)}
+.card .art{display:grid;place-items:center}
+.card .nm{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1;text-wrap:balance}
+.card .ln{font-size:14px;color:var(--muted);margin-top:6px}
+
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.how{grid-template-columns:minmax(0,1fr)}}
+.step{border-top:3px solid var(--line);padding-top:14px;display:grid;gap:6px;min-width:0}
+.step .n{font-family:var(--f-label);color:var(--gold);font-size:12px}
+.step h3{font-family:var(--f-display);font-size:20px;margin:0}
+.step p{margin:0;color:var(--muted);font-size:15px}
+.step kbd{font-family:var(--f-body);font-weight:700;color:var(--ink)}
+footer{color:var(--muted);font-size:13px;border-top:2px solid var(--line);padding-top:16px}
+
+/* ---------- stage ---------- */
+#stage{position:fixed;inset:0;z-index:20;background:var(--void);display:grid;grid-template-rows:auto 1fr auto;
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background-image:radial-gradient(var(--line) 1px,transparent 1.5px);background-size:28px 28px}
+#stage[hidden]{display:none!important}
+.stagebar{display:flex;gap:12px;align-items:center;max-width:980px;width:100%;margin:0 auto}
+.segs{display:flex;gap:4px;flex:1}
+.segs i{flex:1;height:6px;background:var(--line)}
+.segs i.on{background:var(--ink)}
+.segs i.now{background:var(--gold)}
+.iconbtn{background:transparent;border:2px solid var(--line);padding:6px 10px;font-family:var(--f-label);font-size:11px}
+.viewport{overflow-y:auto;display:grid;align-items:center;min-height:0}
+.slide{max-width:980px;width:100%;margin:0 auto;padding-block:24px;display:grid;gap:22px;animation:enter .6s cubic-bezier(.22,1,.36,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.kick{font-family:var(--f-label);font-size:13px;letter-spacing:.08em;color:var(--gold);text-transform:uppercase}
+.big{font-family:var(--f-display);font-weight:700;font-size:clamp(64px,15vw,168px);line-height:.9;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.h{font-family:var(--f-display);font-weight:600;font-size:clamp(28px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance;max-width:20ch}
+.h .hl{color:var(--gold)}
+.p{color:var(--muted);font-size:clamp(16px,2vw,19px);max-width:52ch;margin:0}
+.p b{color:var(--ink)}
+.navrow{display:flex;justify-content:space-between;align-items:center;max-width:980px;width:100%;margin:0 auto;gap:12px}
+.hint{font-family:var(--f-label);font-size:11px;color:var(--muted)}
+.avatar{width:88px;height:88px;border:4px solid var(--gold);image-rendering:auto;object-fit:cover;background:var(--panel)}
+.rank{display:grid;gap:12px;max-width:720px}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center}
+.row .i{font-family:var(--f-label);color:var(--muted);font-size:13px}
+.row .nm{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v{font-family:var(--f-label);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row .bar{grid-column:2/4;height:14px;background:repeating-linear-gradient(90deg,var(--c,var(--blurple)) 0 12px,transparent 12px 15px);width:var(--w);animation:grow 1s cubic-bezier(.22,1,.36,1) both}
+@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.row:first-child .nm{font-size:24px;font-family:var(--f-display)}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:180px;max-width:760px}
+.hours i{background:var(--line);height:var(--h);min-height:3px;transform-origin:bottom;animation:rise .75s cubic-bezier(.22,1,.36,1) both}
+.hours i.pk{background:var(--gold)}
+@keyframes rise{from{transform:scaleY(0)}}
+.axis{display:grid;grid-template-columns:repeat(4,1fr);max-width:760px;font-family:var(--f-label);font-size:11px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:760px}
+.stat{border:2px solid var(--line);padding:12px 14px;display:grid;gap:2px;min-width:0}
+.stat b{font-family:var(--f-display);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat span{font-size:13px;color:var(--muted)}
+.emo{font-size:clamp(84px,16vw,150px);line-height:1}
+.emo.custom{font-family:var(--f-display);font-size:clamp(36px,7vw,64px);color:var(--pink)}
+.emolist{display:flex;flex-wrap:wrap;gap:10px}
+.emolist span{border:2px solid var(--line);padding:6px 10px;font-size:20px;display:flex;gap:8px;align-items:center}
+.emolist small{font-family:var(--f-label);font-size:11px;color:var(--muted)}
+.p2{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.p2 .tag{font-family:var(--f-display);font-size:clamp(34px,7vw,64px);font-weight:700;color:var(--pink);overflow-wrap:anywhere;line-height:1}
+.reveal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center}
+@media (max-width:720px){.reveal{grid-template-columns:minmax(0,1fr);justify-items:start}}
+.reveal .card{animation:flip 1.2s cubic-bezier(.2,.85,.25,1) both}
+@keyframes flip{0%{transform:perspective(900px) rotateY(180deg) scale(.75);filter:brightness(2.4);opacity:0}25%{opacity:1}65%{filter:brightness(1.3)}100%{transform:perspective(900px) rotateY(0) scale(1);filter:none;opacity:1}}
+.summary{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:720px){.summary{grid-template-columns:minmax(0,1fr);justify-items:start}}
+.summary .card{width:min(260px,100%)}
+.copybox{width:100%;max-width:560px;min-height:90px;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:10px;font:14px/1.5 var(--f-body)}
+.note{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.row .bar{width:var(--w)}}
+</style>
+
+<div class="wrap" id="landing">
+  <header class="top">
+    <canvas class="sprite" data-sprite="flag" data-px="3" aria-hidden="true"></canvas>
+    <span class="brand">SAVE POINT</span>
+    <span class="chip">UNOFFICIAL · RUNS ON YOUR DEVICE</span>
+    <a class="btn ghost" href="" download="Save Point.html" style="margin-left:auto;text-decoration:none" title="Download this page to run it offline">Download HTML</a>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Load your year on Discord. <em>Locally.</em></h1>
+      <p class="lede">Drop in the data package Discord sends you and get a year-in-review in the spirit of Checkpoint: messages, servers, your squad, emoji, voice time, games and a card that sums up how you play. Everything is read inside this tab.</p>
+
+      <div class="drop" id="drop">
+        <div id="dropIdle" class="progress">
+          <h2>Insert save file</h2>
+          <p>Drop <b>package.zip</b> here, or the folder you unzipped it into. Large packages (several GB) are fine; they are read in pieces.</p>
+          <div class="btns">
+            <button class="btn gold" id="pickZip">Choose package.zip</button>
+            <button class="btn ghost" id="pickDir">Choose folder</button>
+            <button class="btn ghost" id="demo">Try the demo</button>
+          </div>
+          <input type="file" id="zipIn" accept=".zip,application/zip" hidden>
+          <input type="file" id="dirIn" webkitdirectory directory multiple hidden>
+        </div>
+        <div id="dropBusy" class="progress" hidden>
+          <div class="status" id="status">Reading archive…</div>
+          <div class="meter"><i id="meter"></i></div>
+          <div class="sub" id="sub"></div>
+          <div class="btns"><button class="btn ghost" id="skipAct" hidden>Skip activity scan</button></div>
+        </div>
+        <div id="dropDone" class="progress" hidden>
+          <h2 id="doneTitle">Save file loaded</h2>
+          <p id="doneNote"></p>
+          <div class="years" id="years" role="group" aria-label="Choose a year"></div>
+          <div class="btns">
+            <button class="btn gold" id="start">Press start</button>
+            <button class="btn ghost" id="reset">Load a different file</button>
+          </div>
+        </div>
+        <p class="err" id="err" hidden></p>
+        <div class="lock"><canvas class="sprite" data-sprite="lock" data-px="2" aria-hidden="true"></canvas><span><b>Your data stays here.</b> This page has no server to send it to, and its security policy blocks requests to other sites. Once the page has loaded you can switch off Wi-Fi and it still works.</span></div>
+      </div>
+    </div>
+
+    <aside class="side" aria-label="Example card">
+      <span class="label">Example card</span>
+      <div id="exampleCard"></div>
+    </aside>
+  </section>
+
+  <section class="how" aria-label="How to get your data">
+    <div class="step"><span class="n">STEP 1</span><h3>Request it</h3><p>In Discord, open <kbd>User Settings → Data &amp; Privacy</kbd> and choose <kbd>Request all of my data</kbd>. Tick Account, Messages, Servers and Activity.</p></div>
+    <div class="step"><span class="n">STEP 2</span><h3>Wait for the email</h3><p>Discord emails a download link for <kbd>package.zip</kbd>. It often arrives within days but can take up to 30. The link expires, so download it soon.</p></div>
+    <div class="step"><span class="n">STEP 3</span><h3>Drop it here</h3><p>Pick the year you want. Messages give the core stats. Activity adds voice minutes and games, and takes longer to scan.</p></div>
+  </section>
+
+  <footer>Save Point is a fan-made tool and is not made by, affiliated with or endorsed by Discord. Your package only contains messages you sent, so every stat here is about your side of the conversation. Times use this device's time zone.</footer>
+</div>
+
+<div id="stage" hidden role="dialog" aria-label="Your recap">
+  <div class="stagebar">
+    <div class="segs" id="segs"></div>
+    <button class="iconbtn" id="exit">EXIT</button>
+  </div>
+  <div class="viewport" id="viewport"></div>
+  <div class="navrow">
+    <span class="hint">SPACE / → NEXT · ← BACK</span>
+    <div class="btns"><button class="btn ghost" id="prev" aria-label="Previous">◀</button><button class="btn" id="next">Next ▶</button></div>
+  </div>
+</div>
+
+<script id="core">
+/* ================= core: zip reading, parsing, aggregation (no DOM) ================= */
+const te = new TextDecoder('utf-8');
+
+async function readSlice(blob, start, end){ return new Uint8Array(await blob.slice(start, end).arrayBuffer()); }
+function u64(dv, o){ return dv.getUint32(o, true) + dv.getUint32(o + 4, true) * 4294967296; }
+
+async function openZip(file){
+  const size = file.size;
+  const tailLen = Math.min(size, 65557 + 20);
+  const tail = await readSlice(file, size - tailLen, size);
+  const tdv = new DataView(tail.buffer);
+  let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (tdv.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error('That file is not a readable zip archive.');
+  let count = tdv.getUint16(e + 10, true), cdSize = tdv.getUint32(e + 12, true), cdOff = tdv.getUint32(e + 16, true);
+  if (count === 0xFFFF || cdSize === 0xFFFFFFFF || cdOff === 0xFFFFFFFF){
+    const locPos = e - 20;
+    if (locPos >= 0 && tdv.getUint32(locPos, true) === 0x07064b50){
+      const z64off = u64(tdv, locPos + 8);
+      const z = await readSlice(file, z64off, z64off + 56);
+      const zdv = new DataView(z.buffer);
+      if (zdv.getUint32(0, true) !== 0x06064b50) throw new Error('Damaged zip (zip64 record missing).');
+      count = u64(zdv, 32); cdSize = u64(zdv, 40); cdOff = u64(zdv, 48);
+    }
+  }
+  const cd = await readSlice(file, cdOff, cdOff + cdSize);
+  const dv = new DataView(cd.buffer);
+  const out = [];
+  let p = 0;
+  while (p + 46 <= cd.length && dv.getUint32(p, true) === 0x02014b50){
+    const method = dv.getUint16(p + 10, true);
+    let comp = dv.getUint32(p + 20, true), unc = dv.getUint32(p + 24, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    let lho = dv.getUint32(p + 42, true);
+    const name = te.decode(cd.subarray(p + 46, p + 46 + nl));
+    let x = p + 46 + nl; const xend = x + xl;
+    while (x + 4 <= xend){
+      const id = dv.getUint16(x, true), len = dv.getUint16(x + 2, true);
+      if (id === 0x0001){
+        let q = x + 4;
+        if (unc === 0xFFFFFFFF){ unc = u64(dv, q); q += 8; }
+        if (comp === 0xFFFFFFFF){ comp = u64(dv, q); q += 8; }
+        if (lho === 0xFFFFFFFF){ lho = u64(dv, q); q += 8; }
+      }
+      x += 4 + len;
+    }
+    p = xend + cl;
+    if (name.endsWith('/')) continue;
+    out.push({
+      path: name, size: unc,
+      stream: () => zipStream(file, lho, comp, method)
+    });
+  }
+  return out;
+}
+function zipStream(file, lho, comp, method){
+  // read local header lazily inside the stream
+  let inner;
+  return new ReadableStream({
+    async start(){
+      const h = await readSlice(file, lho, lho + 30);
+      const hdv = new DataView(h.buffer);
+      const start = lho + 30 + hdv.getUint16(26, true) + hdv.getUint16(28, true);
+      const raw = file.slice(start, start + comp).stream();
+      if (method === 0) inner = raw.getReader();
+      else if (method === 8) inner = raw.pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+      else throw new Error('Unsupported compression in zip (method ' + method + ').');
+    },
+    async pull(ctrl){
+      const { done, value } = await inner.read();
+      if (done) ctrl.close(); else ctrl.enqueue(value);
+    },
+    cancel(){ return inner && inner.cancel(); }
+  });
+}
+async function readText(entry){ return await new Response(entry.stream()).text(); }
+
+let lastYield = 0;
+async function maybeYield(){
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (now - lastYield > 40){ lastYield = now; await new Promise(r => setTimeout(r, 0)); }
+}
+
+async function streamLines(entry, onLine, onBytes, signal){
+  const reader = entry.stream().getReader();
+  const dec = new TextDecoder('utf-8');
+  let buf = '';
+  for (;;){
+    if (signal && signal.aborted){ try{ await reader.cancel(); }catch(_){} return false; }
+    const { done, value } = await reader.read();
+    if (done) break;
+    onBytes && onBytes(value.length);
+    buf += dec.decode(value, { stream: true });
+    let s = 0, k;
+    while ((k = buf.indexOf('\n', s)) !== -1){ onLine(buf.slice(s, k)); s = k + 1; }
+    buf = buf.slice(s);
+    await maybeYield();
+  }
+  buf += dec.decode();
+  if (buf.trim()) onLine(buf);
+  return true;
+}
+
+function parseCSV(text){
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i + 1] === '"'){ f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ','){ row.push(f); f = ''; }
+    else if (c === '\n'){ row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+
+const DISCORD_EPOCH = 1420070400000;
+function parseTs(s, id){
+  if (s != null && s !== ''){
+    if (typeof s === 'number') return s > 1e12 ? s : s * 1000;
+    let t = String(s).replace(/"/g, '').trim();
+    if (/^\d{12,14}$/.test(t)) return +t;
+    t = t.replace(' ', 'T').replace(/\.(\d{3})\d+/, '.$1');
+    if (!/(Z|[+\-]\d\d:?\d\d)$/i.test(t)) t += 'Z';
+    const v = Date.parse(t);
+    if (!isNaN(v)) return v;
+  }
+  if (id != null){
+    try{ return Number(BigInt(String(id).split('.')[0]) >> 22n) + DISCORD_EPOCH; }catch(_){}
+  }
+  return NaN;
+}
+
+const RE_CUSTOM = /<a?:([A-Za-z0-9_~\-]+):\d+>/g;
+const RE_UNI = /(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})*(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})*)*)/gu;
+const NOT_EMOJI = new Set(['©', '®', '™', '‼', '↔', '↕', '◀', '▶']);
+const RE_MAYBE = /[^\u0000-῿]|<a?:/;
+
+function dayNum(d){ return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function newAgg(){
+  return { count: 0, chars: 0, longest: 0, short: 0, attach: 0, night: 0, emojiMsgs: 0, emojiTotal: 0,
+    hours: new Array(24).fill(0), dows: new Array(7).fill(0), months: new Array(12).fill(0),
+    days: new Map(), ch: new Map(), emoji: new Map() };
+}
+function newAct(){ return { voiceMs: 0, voiceGuild: new Map(), games: new Map(), appOpens: 0, reactions: 0 }; }
+function inc(map, k, n = 1){ map.set(k, (map.get(k) || 0) + n); }
+
+function addMessage(S, chId, ts, content, hasAttach){
+  if (!isFinite(ts)) return;
+  const d = new Date(ts), y = d.getFullYear();
+  let a = S.years.get(y); if (!a){ a = newAgg(); S.years.set(y, a); }
+  a.count++;
+  content = content || '';
+  const len = content.length;
+  a.chars += len; if (len > a.longest) a.longest = len;
+  if (len > 0 && len < 12) a.short++;
+  if (hasAttach) a.attach++;
+  const h = d.getHours(); a.hours[h]++; if (h < 5) a.night++;
+  a.dows[d.getDay()]++; a.months[d.getMonth()]++;
+  inc(a.days, dayNum(d));
+  inc(a.ch, chId);
+  if (len && RE_MAYBE.test(content)){
+    let n = 0;
+    const stripped = content.replace(RE_CUSTOM, (_, nm) => { inc(a.emoji, ':' + nm + ':'); n++; return ' '; });
+    const m = stripped.match(RE_UNI);
+    if (m) for (const e of m){ if (NOT_EMOJI.has(e.replace(/️/g, ''))) continue; inc(a.emoji, e); n++; }
+    if (n){ a.emojiMsgs++; a.emojiTotal += n; }
+  }
+}
+
+const P = s => s.toLowerCase().replace(/\\/g, '/');
+const RX = {
+  user: /(^|\/)account\/user\.json$/,
+  avatar: /(^|\/)account\/avatar\.(png|gif|jpe?g|webp)$/,
+  servers: /(^|\/)servers\/index\.json$/,
+  msgIndex: /(^|\/)messages\/index\.json$/,
+  chan: /(^|\/)messages\/c?(\d+)\/(channel\.json|messages\.json|messages\.csv)$/,
+  activity: /(^|\/)activity\/([^/]+)\/[^/]+\.json$/
+};
+
+const ACT_TYPES = new Set(['join_voice_channel', 'leave_voice_channel', 'game_opened', 'launch_game', 'app_opened', 'add_reaction']);
+
+async function processSource(entries, ui = {}){
+  const say = ui.say || (() => {}), meter = ui.meter || (() => {}), signal = ui.signal;
+  const list = entries.map(e => Object.assign({ p: P(e.path) }, e));
+  const find = re => list.find(e => re.test(e.p));
+  const S = { me: null, avatar: null, rel: new Map(), servers: {}, chIndex: {}, channels: new Map(), years: new Map(), act: new Map(), hasActivity: false, actSkipped: false };
+
+  say('Reading account', '');
+  const ue = find(RX.user);
+  if (ue){
+    try{
+      const u = JSON.parse(await readText(ue));
+      S.me = { id: String(u.id || ''), name: u.global_name || u.username || 'Player', username: u.username || '' };
+      for (const r of (u.relationships || [])){
+        const usr = r.user || {};
+        const id = String(r.id || usr.id || '');
+        const nm = r.nickname || usr.global_name || usr.username;
+        if (id && nm) S.rel.set(id, nm);
+      }
+    }catch(_){}
+  }
+  const av = find(RX.avatar);
+  if (av && typeof URL !== 'undefined' && URL.createObjectURL){
+    try{
+      const ext = av.p.split('.').pop();
+      const b = await new Response(av.stream()).blob();
+      S.avatar = URL.createObjectURL(new Blob([b], { type: 'image/' + (ext === 'jpg' ? 'jpeg' : ext) }));
+    }catch(_){}
+  }
+  const se = find(RX.servers);
+  if (se){ try{ S.servers = JSON.parse(await readText(se)) || {}; }catch(_){} }
+  const mi = find(RX.msgIndex);
+  if (mi){ try{ S.chIndex = JSON.parse(await readText(mi)) || {}; }catch(_){} }
+
+  const chans = new Map();
+  for (const e of list){
+    const m = e.p.match(RX.chan); if (!m) continue;
+    const id = m[2]; const c = chans.get(id) || {};
+    if (m[3] === 'channel.json') c.meta = e; else c.msgs = e;
+    chans.set(id, c);
+  }
+  const ids = [...chans.keys()].filter(id => chans.get(id).msgs);
+  if (!ids.length) throw new Error("No messages found. This doesn't look like a Discord data package. It should contain folders named Account, Messages and Servers. If you only requested some data, request again with Messages ticked.");
+
+  let done = 0;
+  for (const id of ids){
+    const c = chans.get(id);
+    let meta = {};
+    if (c.meta){ try{ meta = JSON.parse(await readText(c.meta)) || {}; }catch(_){} }
+    S.channels.set(id, describeChannel(S, id, meta));
+    try{
+      const txt = await readText(c.msgs);
+      if (c.msgs.p.endsWith('.csv')){
+        const rows = parseCSV(txt); const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+        const iI = head.indexOf('id'), iT = head.indexOf('timestamp'), iC = head.indexOf('contents'), iA = head.indexOf('attachments');
+        for (const r of rows){ if (r.length < 2) continue; addMessage(S, id, parseTs(r[iT], r[iI]), r[iC], !!(r[iA] && r[iA].trim())); }
+      } else {
+        const arr = JSON.parse(txt);
+        for (const m of (Array.isArray(arr) ? arr : [])){
+          const att = m.Attachments ?? m.attachments;
+          addMessage(S, id, parseTs(m.Timestamp ?? m.timestamp, m.ID ?? m.id), m.Contents ?? m.contents, !!(att && String(att).trim()));
+        }
+      }
+    }catch(_){}
+    done++;
+    meter(done / ids.length);
+    say('Reading messages', `${done.toLocaleString()} of ${ids.length.toLocaleString()} conversations`);
+    await maybeYield();
+  }
+
+  // activity
+  const actFiles = list.filter(e => RX.activity.test(e.p));
+  if (actFiles.length && !(signal && signal.aborted)){
+    const folders = [...new Set(actFiles.map(e => e.p.match(RX.activity)[2]))];
+    const pick = folders.includes('analytics') ? 'analytics' : folders[0];
+    const files = actFiles.filter(e => e.p.match(RX.activity)[2] === pick);
+    const total = files.reduce((s, e) => s + (e.size || 0), 0) || 1;
+    let read = 0;
+    const voice = [];
+    S.hasActivity = true;
+    ui.onActivity && ui.onActivity(true);
+    for (const f of files){
+      const ok = await streamLines(f, line => {
+        const i = line.indexOf('"event_type":"'); if (i < 0) return;
+        const j = line.indexOf('"', i + 14); const t = line.slice(i + 14, j);
+        if (!ACT_TYPES.has(t)) return;
+        let o; try{ o = JSON.parse(line); }catch(_){ return; }
+        const ts = parseTs(o.timestamp || o.client_track_timestamp || o.client_send_timestamp);
+        if (!isFinite(ts)) return;
+        if (t === 'join_voice_channel' || t === 'leave_voice_channel'){ voice.push({ t: ts, j: t === 'join_voice_channel', g: o.guild_id ? String(o.guild_id) : '' }); return; }
+        const d = new Date(ts), y = d.getFullYear();
+        let a = S.act.get(y); if (!a){ a = newAct(); S.act.set(y, a); }
+        if (t === 'app_opened') a.appOpens++;
+        else if (t === 'add_reaction') a.reactions++;
+        else {
+          const nm = o.game_name || o.game || o.name;
+          if (nm && typeof nm === 'string'){ let s = a.games.get(nm); if (!s){ s = new Set(); a.games.set(nm, s); } s.add(dayNum(d)); }
+        }
+      }, n => { read += n; meter(Math.min(1, read / total)); say('Scanning activity', `${(read / 1048576).toFixed(0)} of ${(total / 1048576).toFixed(0)} MB · voice and games`); }, signal);
+      if (!ok){ S.actSkipped = true; break; }
+    }
+    voice.sort((a, b) => a.t - b.t);
+    const CAP = 8 * 3600e3;
+    let open = null;
+    const close = (o, end) => {
+      const dur = Math.min(end - o.t, CAP); if (dur <= 0) return;
+      const y = new Date(o.t).getFullYear();
+      let a = S.act.get(y); if (!a){ a = newAct(); S.act.set(y, a); }
+      a.voiceMs += dur; if (o.g) inc(a.voiceGuild, o.g, dur);
+    };
+    for (const v of voice){
+      if (v.j){ if (open) close(open, Math.min(v.t, open.t + CAP)); open = v; }
+      else if (open){ close(open, v.t); open = null; }
+    }
+  }
+  return S;
+}
+
+function describeChannel(S, id, c){
+  const idx = S.chIndex[id] || '';
+  const g = c.guild;
+  if (g){
+    let gname = g.name || S.servers[g.id];
+    if (!gname && / in /.test(idx)) gname = idx.split(' in ').slice(1).join(' in ');
+    return { kind: 'guild', name: c.name || idx.split(' in ')[0] || 'channel', guildId: String(g.id), guildName: gname || 'A server' };
+  }
+  const isDM = c.type === 1 || c.type === 'DM' || /^direct message with/i.test(idx);
+  if (isDM){
+    const rec = (c.recipients || []).map(r => String(typeof r === 'object' ? r.id : r));
+    const other = rec.find(r => r !== (S.me && S.me.id));
+    let nm = (other && S.rel.get(other)) || idx.replace(/^direct message with\s*/i, '');
+    nm = nm.replace(/#0$/, '') || 'Someone';
+    return { kind: 'dm', name: nm, partner: other || nm };
+  }
+  if (c.type === 3 || c.type === 'GROUP_DM') return { kind: 'group', name: c.name || idx || 'Group chat' };
+  return { kind: 'other', name: c.name || idx || 'Unknown channel' };
+}
+
+function topN(map, n){ return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n); }
+
+const ARCHETYPES = {
+  owl:   { name: 'The Night Owl',     line: 'Your best conversations started after midnight.', sprite: 'moon', color: 'blurple' },
+  conf:  { name: 'The Confidant',     line: 'Most of your words went to a few people you trust.', sprite: 'letter', color: 'pink' },
+  reg:   { name: 'The Regular',       line: 'One server felt like home, and you were always there.', sprite: 'house', color: 'gold' },
+  wand:  { name: 'The Wanderer',      line: 'You dropped into server after server and left a mark in each.', sprite: 'pin', color: 'mint' },
+  emo:   { name: 'The Emote Artist',  line: 'Why use words when a reaction face says it better?', sprite: 'smile', color: 'gold' },
+  story: { name: 'The Storyteller',   line: 'You write paragraphs. People scroll up for them.', sprite: 'scroll', color: 'blurple' },
+  speed: { name: 'The Speedrunner',   line: 'Short, fast and constant. Your messages arrive in bursts.', sprite: 'bolt', color: 'gold' },
+  cur:   { name: 'The Curator',       line: 'Screenshots, clips and pictures. You show more than you tell.', sprite: 'frame', color: 'mint' },
+  voice: { name: 'The Voice Main',    line: 'Text is fine, but you would rather just hop in call.', sprite: 'phones', color: 'pink' },
+  mara:  { name: 'The Marathoner',    line: 'You showed up day after day after day.', sprite: 'flame', color: 'pink' }
+};
+
+function computeRecap(S, year){
+  const a = S.years.get(year) || newAgg();
+  const act = S.act.get(year) || null;
+  const now = new Date();
+  const partial = year === now.getFullYear();
+  const yStart = Math.round(Date.UTC(year, 0, 1) / 864e5);
+  const yEnd = partial ? dayNum(now) : Math.round(Date.UTC(year, 11, 31) / 864e5);
+  const span = Math.max(1, yEnd - yStart + 1);
+
+  const servers = new Map(), squad = new Map(), squadName = new Map(), chans = [];
+  let dmMsgs = 0;
+  for (const [id, n] of a.ch){
+    const c = S.channels.get(id) || { kind: 'other', name: 'Unknown' };
+    if (c.kind === 'guild'){ inc(servers, c.guildId, n); chans.push({ name: c.name, server: c.guildName, gid: c.guildId, n }); if (!S.servers[c.guildId]) S.servers[c.guildId] = c.guildName; }
+    else if (c.kind === 'dm'){ dmMsgs += n; inc(squad, c.partner, n); squadName.set(c.partner, c.name); }
+  }
+  chans.sort((x, y) => y.n - x.n);
+  const days = [...a.days.keys()].sort((x, y) => x - y);
+  let best = 0, bestEnd = null, run = 0, prev = null;
+  for (const d of days){ run = (prev !== null && d === prev + 1) ? run + 1 : 1; if (run > best){ best = run; bestEnd = d; } prev = d; }
+  let busiest = null; for (const [d, n] of a.days) if (!busiest || n > busiest.n) busiest = { d, n };
+  const argmax = arr => arr.reduce((bi, v, i, ar) => v > ar[bi] ? i : bi, 0);
+  const activeServers = [...servers.values()].filter(n => n >= 20).length;
+  const topServerShare = a.count ? (Math.max(0, ...servers.values()) / a.count) : 0;
+
+  const r = {
+    year, partial, name: (S.me && S.me.name) || 'Player', username: (S.me && S.me.username) || '', avatar: S.avatar,
+    total: a.count, perDay: a.count / span, longest: a.longest, chars: a.chars,
+    activeDays: days.length, span,
+    streak: { len: best, start: bestEnd !== null ? bestEnd - best + 1 : null, end: bestEnd },
+    busiest, hours: a.hours, peakHour: argmax(a.hours), dows: a.dows, peakDow: argmax(a.dows), months: a.months, peakMonth: argmax(a.months),
+    servers: topN(servers, 5).map(([g, n]) => ({ name: S.servers[g] || 'A server', n })),
+    serverCount: servers.size,
+    squad: topN(squad, 3).map(([p, n]) => ({ name: squadName.get(p), n })),
+    topChannel: chans[0] || null,
+    emoji: topN(a.emoji, 6).map(([e, n]) => ({ e, n })), emojiTotal: a.emojiTotal,
+    attach: a.attach, dmShare: a.count ? dmMsgs / a.count : 0, nightShare: a.count ? a.night / a.count : 0,
+    act: null
+  };
+  if (act){
+    const games = [...act.games.entries()].map(([g, s]) => ({ name: g, days: s.size })).sort((x, y) => y.days - x.days);
+    const vg = topN(act.voiceGuild, 1)[0];
+    r.act = { voiceHours: act.voiceMs / 3600e3, voiceTop: vg ? { name: S.servers[vg[0]] || 'A server', hours: vg[1] / 3600e3 } : null,
+      games: games.slice(0, 5), gameCount: games.length, appOpens: act.appOpens, reactions: act.reactions };
+  }
+  // archetype
+  const cnt = Math.max(1, a.count);
+  const sc = {
+    owl: r.nightShare / 0.22,
+    conf: r.dmShare / 0.6,
+    reg: (1 - r.dmShare) > 0.3 ? topServerShare / 0.5 : 0,
+    wand: activeServers / 10,
+    emo: (a.emojiTotal / cnt) / 0.4,
+    story: (a.chars / cnt) / 110,
+    speed: (a.short / cnt) / 0.55 * Math.min(1, r.perDay / 25),
+    cur: (a.attach / cnt) / 0.12,
+    voice: r.act ? r.act.voiceHours / 250 : 0,
+    mara: best / 100
+  };
+  r.scores = sc;
+  r.cardId = Object.keys(sc).reduce((b, k) => sc[k] > sc[b] ? k : b, 'mara');
+  return r;
+}
+
+/* ---------- demo package: fake data shaped exactly like a real package ---------- */
+function makeDemoEntries(){
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pickW = arr => { const t = arr.reduce((s, x) => s + x[1], 0); let v = rnd() * t; for (const x of arr){ if ((v -= x[1]) <= 0) return x[0]; } return arr[0][0]; };
+  const files = {};
+  const me = '900000000000000001';
+  const friends = [['900000000000000011', 'mossling', 30], ['900000000000000012', 'kiwi.exe', 18], ['900000000000000013', 'pebble', 10], ['900000000000000014', 'orbit', 5]];
+  files['package/Account/user.json'] = JSON.stringify({ id: me, username: 'demo_player', global_name: 'Demo Player',
+    relationships: friends.map(f => ({ id: f[0], type: 1, nickname: null, user: { id: f[0], username: f[1], global_name: f[1] } })) });
+  const guilds = [['800000000000000001', 'Lantern Guild', 34], ['800000000000000002', 'Night Raid Club', 16], ['800000000000000003', 'Synth Garage', 8], ['800000000000000004', 'Study Hall', 6]];
+  files['package/Servers/index.json'] = JSON.stringify(Object.fromEntries(guilds.map(g => [g[0], g[1]])));
+  const chanNames = ['general', 'memes', 'looking-for-group', 'off-topic'];
+  const idx = {}; const channels = [];
+  let cid = 700000000000000001n;
+  for (const g of guilds) for (let i = 0; i < 2; i++){ const id = String(cid++); const nm = chanNames[(i + g[2]) % 4]; idx[id] = nm + ' in ' + g[1]; channels.push({ id, w: g[2] / (i + 1), meta: { id, type: 0, name: nm, guild: { id: g[0], name: g[1] } } }); }
+  for (const f of friends){ const id = String(cid++); idx[id] = 'Direct Message with ' + f[1] + '#0'; channels.push({ id, w: f[2], meta: { id, type: 1, recipients: [me, f[0]] } }); }
+  files['package/Messages/index.json'] = JSON.stringify(idx);
+  const words = ['lol', 'gg', 'omw', 'wait what', 'ok hopping on in 5', 'that boss fight was unreal', 'brb food', 'who is up', 'did you see the patch notes', 'no way', 'same', 'this is the best server', 'good night everyone', 'one more round?', 'i literally cannot', 'sending the clip now', 'okay so long story but basically the whole raid wiped because someone pulled early and then we had to redo the entire run from the first checkpoint'];
+  const emos = [['😭', 9], ['💀', 7], ['🔥', 4], ['<:lanternhype:123>', 3], ['❤️', 3], ['🫡', 2]];
+  const msgs = Object.fromEntries(channels.map(c => [c.id, []]));
+  const chW = channels.map(c => [c.id, c.w]);
+  const start = Date.UTC(2025, 0, 1), end = Date.UTC(2026, 9, 18);
+  const hourW = [[0, 6], [1, 5], [2, 3], [3, 1], [8, 1], [12, 2], [16, 3], [18, 4], [20, 6], [21, 8], [22, 9], [23, 8]];
+  let id = 1;
+  for (let day = start; day < end; day += 864e5){
+    if (rnd() < 0.12) continue;
+    const n = Math.floor(rnd() * rnd() * 45) + 2;
+    for (let k = 0; k < n; k++){
+      const h = pickW(hourW);
+      const local = new Date(day); local.setHours(h, Math.floor(rnd() * 60), Math.floor(rnd() * 60));
+      let text = words[Math.floor(rnd() * words.length)];
+      if (rnd() < 0.35) text += ' ' + pickW(emos);
+      const att = rnd() < 0.05 ? 'https://cdn.example.invalid/clip.mp4' : '';
+      const ts = local.toISOString().replace('T', ' ').slice(0, 19);
+      msgs[pickW(chW)].push({ ID: id++, Timestamp: ts, Contents: text, Attachments: att });
+    }
+  }
+  for (const c of channels){
+    files[`package/Messages/c${c.id}/channel.json`] = JSON.stringify(c.meta);
+    files[`package/Messages/c${c.id}/messages.json`] = JSON.stringify(msgs[c.id]);
+  }
+  const ev = [];
+  const games = [['Hollow Lanterns', 5], ['Kart Rally 64', 3], ['Starfarm', 3], ['Block Siege', 2], ['Deep Echo', 1]];
+  for (let day = start; day < end; day += 864e5){
+    const ts = t => JSON.stringify('"' + new Date(t).toISOString() + '"');
+    ev.push(`{"event_type":"app_opened","timestamp":${ts(day + 18 * 3600e3)}}`);
+    if (rnd() < 0.55){
+      const j = day + (19 + rnd() * 4) * 3600e3, l = j + (20 + rnd() * 160) * 60e3;
+      const g = guilds[rnd() < 0.6 ? 0 : 1][0];
+      ev.push(`{"event_type":"join_voice_channel","guild_id":"${g}","timestamp":${ts(j)}}`);
+      ev.push(`{"event_type":"leave_voice_channel","guild_id":"${g}","timestamp":${ts(l)}}`);
+    }
+    if (rnd() < 0.5) ev.push(`{"event_type":"game_opened","game_name":"${pickW(games)}","timestamp":${ts(day + 20 * 3600e3)}}`);
+    if (rnd() < 0.7) ev.push(`{"event_type":"add_reaction","timestamp":${ts(day + 21 * 3600e3)}}`);
+    ev.push(`{"event_type":"guild_viewed","timestamp":${ts(day + 21 * 3600e3)}}`);
+  }
+  files['package/Activity/analytics/events-2026-00000-of-00001.json'] = ev.join('\n');
+  return Object.entries(files).map(([path, text]) => { const b = new Blob([text]); return { path, size: b.size, stream: () => b.stream() }; });
+}
+</script>
+
+<script>
+/* ================= UI ================= */
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat();
+const fmt = n => nf.format(Math.round(n));
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const hr = h => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM');
+const dateOf = dn => new Date(dn * 864e5).toLocaleDateString(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* pixel sprites: a = main color, b = second, c = ink */
+const SPRITES = {
+  flag:   ['a.........', 'abbbbbb...', 'abbbbbbbb.', 'abbbbbbbb.', 'abbbbbb...', 'a.........', 'a.........', 'a.........', 'a.........', 'aaa.......'],
+  lock:   ['..aaaa..', '.a....a.', '.a....a.', 'bbbbbbbb', 'bbbccbbb', 'bbbccbbb', 'bbbbbbbb', 'bbbbbbbb'],
+  moon:   ['...aaaa...', '..aaa.....', '.aaa......', '.aa.....b.', 'aaa....bbb', 'aaa.....b.', '.aa.......', '.aaa......', '..aaa.....', '...aaaa...'],
+  letter: ['..........', 'aaaaaaaaaa', 'abaaaaaaba', 'aabaaaabaa', 'aaabaabaaa', 'aaaabbaaaa', 'aaaaaaaaaa', 'aaaaaaaaaa', 'aaaaaaaaaa', '..........'],
+  house:  ['....aa....', '...aaaa...', '..aaaaaa..', '.aaaaaaaa.', 'aaaaaaaaaa', '.bbbbbbbb.', '.bccbbccb.', '.bccbbccb.', '.bbbaabbb.', '.bbbaabbb.'],
+  pin:    ['...aaaa...', '..aaaaaa..', '.aaabbaaa.', '.aabbbbaa.', '.aaabbaaa.', '..aaaaaa..', '...aaaa...', '....aa....', '....aa....', '..cccccc..'],
+  smile:  ['..aaaaaa..', '.aaaaaaaa.', 'aabaaaabaa', 'aabaaaabaa', 'aaaaaaaaaa', 'abaaaaaaba', 'aabbbbbbaa', '.aaaaaaaa.', '..aaaaaa..', '..........'],
+  scroll: ['.aaaaaaaa.', 'abbbbbbbba', 'abccccccba', 'abbbbbbbba', 'abcccccbba', 'abbbbbbbba', 'abccccccba', 'abbbbbbbba', 'abcccbbbba', '.aaaaaaaa.'],
+  bolt:   ['.....aaa..', '....aaa...', '...aaa....', '..aaaaaa..', '....aaa...', '...aaa....', '..aaa.....', '.aa.......', 'a.........', '..........'],
+  frame:  ['aaaaaaaaaa', 'abbbbbbbba', 'abbbbbccba', 'abbbbbccba', 'abbcbbbbba', 'abcccbbbba', 'acccccbcca', 'acccccccca', 'abbbbbbbba', 'aaaaaaaaaa'],
+  phones: ['..aaaaaa..', '.a......a.', 'a........a', 'a........a', 'a........a', 'bb......bb', 'bbb....bbb', 'bbb....bbb', 'bb......bb', '..........'],
+  flame:  ['....a.....', '....aa....', '...aaa..a.', '..aaaba.aa', '..aabbaaaa', '.aabbbbaa.', '.abbccbba.', '.abccccba.', '..abccba..', '...aaaa...']
+};
+function sprite(name, px, cA, cB, cC){
+  const g = SPRITES[name], c = document.createElement('canvas');
+  c.className = 'sprite'; c.width = g[0].length * px; c.height = g.length * px; c.setAttribute('aria-hidden', 'true');
+  const x = c.getContext('2d');
+  const col = { a: cA || css('gold'), b: cB || css('blurple'), c: cC || css('ink') };
+  g.forEach((row, y) => [...row].forEach((ch, i) => { if (col[ch]){ x.fillStyle = col[ch]; x.fillRect(i * px, y * px, px, px); } }));
+  return c;
+}
+document.querySelectorAll('canvas[data-sprite]').forEach(el => {
+  const name = el.dataset.sprite;
+  el.replaceWith(name === 'lock' ? sprite(name, +el.dataset.px, css('mint'), css('mint'), css('void')) : sprite(name, +el.dataset.px, css('ink'), css('gold')));
+});
+
+function cardEl(id, year, r){
+  const A = ARCHETYPES[id];
+  const main = css(A.color), second = A.color === 'gold' ? css('pink') : css('gold');
+  const d = document.createElement('div');
+  d.className = 'card'; d.style.setProperty('--c', main);
+  d.innerHTML = `<div class="yr"><span>SAVE POINT</span><span>${esc(year)}</span></div><div class="art"></div><div><div class="nm">${esc(A.name)}</div><div class="ln">${esc(A.line)}</div>${r ? `<div class="ln" style="color:var(--ink);margin-top:10px">${esc(r.name)}</div>` : ''}</div>`;
+  d.querySelector('.art').append(sprite(A.sprite, 12, main, second, css('ink')));
+  return d;
+}
+$('#exampleCard').append(cardEl('mara', 2026));
+
+/* ---------- loading flow ---------- */
+let S = null, chosenYear = null, ctrl = null;
+function show(which){ ['Idle', 'Busy', 'Done'].forEach(k => $('#drop' + k).hidden = k !== which); }
+function fail(msg){ show('Idle'); const e = $('#err'); e.textContent = msg; e.hidden = false; }
+let lastPaint = 0;
+const ui = {
+  say: (a, b) => { const t = performance.now(); if (t - lastPaint < 60 && b) return; lastPaint = t; $('#status').textContent = a; $('#sub').textContent = b; },
+  meter: f => { $('#meter').style.width = (f * 100).toFixed(1) + '%'; },
+  onActivity: () => { $('#skipAct').hidden = false; }
+};
+
+async function run(getEntries){
+  $('#err').hidden = true; show('Busy'); $('#skipAct').hidden = true; ui.meter(0); ui.say('Reading archive…', '');
+  ctrl = new AbortController(); ui.signal = ctrl.signal;
+  try{
+    const entries = await getEntries();
+    S = await processSource(entries, ui);
+    showYears();
+  }catch(e){ console.error(e); fail(e.message || 'Something went wrong reading that file.'); }
+}
+function showYears(){
+  const ys = [...S.years.entries()].filter(([, a]) => a.count > 0).sort((a, b) => b[0] - a[0]);
+  if (!ys.length) return fail('The package opened, but no dated messages were found in it.');
+  chosenYear = ys[0][0];
+  const now = new Date().getFullYear();
+  $('#years').innerHTML = ys.map(([y, a]) => `<button class="year" data-y="${y}" aria-pressed="${y === chosenYear}"><b>${y}</b><span>${fmt(a.count)} msgs${y === now ? ' · so far' : ''}</span></button>`).join('');
+  $('#doneTitle').textContent = `Save file loaded, ${S.me ? S.me.name : 'player'}`;
+  $('#doneNote').textContent = S.hasActivity
+    ? (S.actSkipped ? 'Activity scan was skipped, so voice and game stats are partial or missing. Pick a year.' : 'Messages and activity are in. Pick a year.')
+    : 'No Activity folder in this package, so voice and game stats are off. Pick a year.';
+  show('Done');
+}
+$('#years').addEventListener('click', e => {
+  const b = e.target.closest('.year'); if (!b) return;
+  chosenYear = +b.dataset.y;
+  $('#years').querySelectorAll('.year').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('#skipAct').onclick = () => ctrl && ctrl.abort();
+$('#reset').onclick = () => { S = null; show('Idle'); };
+$('#pickZip').onclick = () => $('#zipIn').click();
+$('#pickDir').onclick = () => $('#dirIn').click();
+$('#demo').onclick = () => run(async () => makeDemoEntries());
+$('#zipIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) run(() => openZip(f)); };
+$('#dirIn').onchange = e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  if (fs.length) run(async () => fs.map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, stream: () => f.stream() })));
+};
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => {
+  const items = [...(e.dataTransfer.items || [])];
+  const entry = items[0] && items[0].webkitGetAsEntry && items[0].webkitGetAsEntry();
+  if (entry && entry.isDirectory) return run(() => walkDir(entry));
+  const f = e.dataTransfer.files[0];
+  if (f) run(() => openZip(f));
+});
+async function walkDir(root){
+  const out = [];
+  const readAll = r => new Promise((res, rej) => { const acc = []; const step = () => r.readEntries(b => { if (!b.length) res(acc); else { acc.push(...b); step(); } }, rej); step(); });
+  const visit = async (d, pre) => {
+    for (const en of await readAll(d.createReader())){
+      if (en.isDirectory) await visit(en, pre + en.name + '/');
+      else { const f = await new Promise((res, rej) => en.file(res, rej)); out.push({ path: pre + en.name, size: f.size, stream: () => f.stream() }); }
+    }
+  };
+  await visit(root, root.name + '/');
+  return out;
+}
+
+/* ---------- slides ---------- */
+let slides = [], cur = 0, R = null;
+function counter(n, dec = 0){ return `<span data-count="${n}" data-dec="${dec}">${reduce ? nf.format(+n.toFixed(dec)) : '0'}</span>`; }
+function rank(items, val, color){
+  const max = Math.max(...items.map(i => i.n), 1);
+  return `<div class="rank">${items.map((it, i) => `<div class="row" style="--c:${color}"><span class="i">${i + 1}</span><span class="nm">${esc(it.name)}</span><span class="v">${val(it)}</span><span class="bar" style="--w:${Math.max(4, it.n / max * 100)}%;animation-delay:${0.2 + i * 0.09}s"></span></div>`).join('')}</div>`;
+}
+function buildSlides(r){
+  const list = [];
+  const yl = r.partial ? `${r.year} so far` : r.year;
+  list.push(() => `<div class="p2">${r.avatar ? `<img class="avatar" src="${esc(r.avatar)}" alt="">` : ''}<div class="kick">Continue? · ${esc(yl)}</div></div>
+    <h2 class="h">Welcome back, <span class="hl">${esc(r.name)}</span>. Your save file for ${esc(yl)} is ready.</h2>
+    <p class="p">Everything that follows was worked out in this browser tab from your own data package.</p>`);
+  list.push(() => `<div class="kick">Messages sent</div><div class="big">${counter(r.total)}</div>
+    <p class="p">That's about <b>${fmt(Math.max(1, r.perDay))} a day</b> across ${fmt(r.activeDays)} active days. Your longest message ran <b>${fmt(r.longest)} characters</b>.</p>`);
+  const hmax = Math.max(...r.hours, 1);
+  list.push(() => `<div class="kick">Your daily rhythm</div><h2 class="h">You hit peak chat at <span class="hl">${hr(r.peakHour)}</span>.</h2>
+    <div class="hours">${r.hours.map((v, i) => `<i class="${i === r.peakHour ? 'pk' : ''}" style="--h:${(v / hmax * 100).toFixed(1)}%;animation-delay:${120 + i * 22}ms" title="${hr(i)}: ${fmt(v)}"></i>`).join('')}</div>
+    <div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>
+    <p class="p"><b>${DOW[r.peakDow]}s</b> were your loudest day and <b>${MON[r.peakMonth]}</b> your busiest month. ${Math.round(r.nightShare * 100)}% of your messages went out between midnight and 5 AM.</p>`);
+  if (r.streak.len > 1) list.push(() => `<div class="kick">Longest streak</div><div class="big">${counter(r.streak.len)}<span style="font-size:.35em"> days</span></div>
+    <p class="p">You messaged every single day from <b>${dateOf(r.streak.start)}</b> to <b>${dateOf(r.streak.end)}</b>.${r.busiest ? ` Your biggest day was <b>${dateOf(r.busiest.d)}</b> with ${fmt(r.busiest.n)} messages.` : ''}</p>`);
+  if (r.servers.length) list.push(() => `<div class="kick">Home base</div><h2 class="h">You spent the most time in <span class="hl">${esc(r.servers[0].name)}</span>.</h2>
+    ${rank(r.servers, it => fmt(it.n) + ' msgs', css('gold'))}<p class="p">You sent messages in ${fmt(r.serverCount)} server${r.serverCount === 1 ? '' : 's'} this year.</p>`);
+  if (r.squad.length) list.push(() => `<div class="kick">Your squad</div><div class="p2"><span class="label">Player 2</span><span class="tag">${esc(r.squad[0].name)}</span></div>
+    ${rank(r.squad, it => fmt(it.n) + ' msgs', css('pink'))}<p class="p">The people you sent the most direct messages to. Maybe send them this.</p>`);
+  if (r.topChannel) list.push(() => `<div class="kick">Favorite channel</div><div class="big" style="font-size:clamp(44px,10vw,110px);color:var(--mint)">#${esc(r.topChannel.name)}</div>
+    <p class="p">in <b>${esc(r.topChannel.server)}</b>, where you sent ${fmt(r.topChannel.n)} messages.</p>`);
+  if (r.emoji.length){
+    const e0 = r.emoji[0], custom = e0.e.startsWith(':');
+    list.push(() => `<div class="kick">Most-used emoji</div><div class="emo ${custom ? 'custom' : ''}">${esc(e0.e)}</div>
+      <p class="p">You used it <b>${fmt(e0.n)} times</b>, out of ${fmt(r.emojiTotal)} emoji in total.</p>
+      <div class="emolist">${r.emoji.slice(1).map(x => `<span>${esc(x.e)} <small>${fmt(x.n)}</small></span>`).join('')}</div>`);
+  }
+  if (r.act && r.act.voiceHours > 0.5) list.push(() => `<div class="kick">Time in voice</div><div class="big">${counter(r.act.voiceHours * 60)}<span style="font-size:.35em"> min</span></div>
+    <p class="p">That's <b>${fmt(r.act.voiceHours)} hours</b> in calls${r.act.voiceTop ? `, most of them in <b>${esc(r.act.voiceTop.name)}</b> (${fmt(r.act.voiceTop.hours)} h)` : ''}.</p>`);
+  if (r.act && r.act.games.length) list.push(() => `<div class="kick">Games played with Discord open</div><h2 class="h">Your main this year: <span class="hl">${esc(r.act.games[0].name)}</span>.</h2>
+    ${rank(r.act.games.map(g => ({ name: g.name, n: g.days })), it => fmt(it.n) + ' days', css('mint'))}<p class="p">${fmt(r.act.gameCount)} different games showed up in your activity.</p>`);
+  list.push(() => `<div class="reveal"><div id="cardSlot"></div><div style="display:grid;gap:14px"><div class="kick">Your card</div>
+    <h2 class="h">You are <span class="hl">${esc(ARCHETYPES[r.cardId].name)}</span>.</h2><p class="p">${esc(ARCHETYPES[r.cardId].line)}</p></div></div>`);
+  list.push(() => {
+    const stats = [
+      [fmt(r.total), 'messages'], [r.streak.len + ' days', 'longest streak'],
+      [r.servers[0] ? r.servers[0].name : '—', 'top server'], [r.squad[0] ? r.squad[0].name : '—', 'player 2'],
+      [r.emoji[0] ? r.emoji[0].e : '—', 'top emoji'], [hr(r.peakHour), 'peak hour']
+    ];
+    if (r.act && r.act.voiceHours > 0.5) stats.push([fmt(r.act.voiceHours) + ' h', 'in voice']);
+    if (r.act && r.act.games[0]) stats.push([r.act.games[0].name, 'top game']);
+    return `<div class="kick">Save complete · ${esc(yl)}</div><div class="summary"><div id="cardSlot"></div><div style="display:grid;gap:16px;min-width:0">
+      <div class="stats">${stats.map(s => `<div class="stat"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}</div>
+      <div class="btns"><button class="btn gold" id="copy">Copy summary</button>${S.years.size > 1 ? '<button class="btn ghost" id="other">Pick another year</button>' : ''}<button class="btn ghost" id="again">Watch again</button></div>
+      <textarea class="copybox" id="copytxt" hidden readonly aria-label="Summary text"></textarea>
+      <p class="note">Want the card as an image? Take a screenshot of this screen.</p></div></div>`;
+  });
+  return list;
+}
+function summaryText(r){
+  const A = ARCHETYPES[r.cardId];
+  const parts = [`${fmt(r.total)} messages`, `${r.streak.len}-day streak`];
+  if (r.servers[0]) parts.push(`home: ${r.servers[0].name}`);
+  if (r.emoji[0]) parts.push(`top emoji ${r.emoji[0].e}`);
+  if (r.act && r.act.voiceHours > 0.5) parts.push(`${fmt(r.act.voiceHours)}h in voice`);
+  return `My ${r.year}${r.partial ? ' (so far)' : ''} on Discord: ${A.name}\n${parts.join(' · ')}\nMade with Save Point, an unofficial recap that runs on your own device.`;
+}
+function render(){
+  const vp = $('#viewport');
+  vp.innerHTML = `<section class="slide" aria-live="polite">${slides[cur]()}</section>`;
+  vp.scrollTop = 0;
+  const slot = vp.querySelector('#cardSlot'); if (slot) slot.replaceWith(cardEl(R.cardId, R.partial ? R.year + '*' : R.year, R));
+  $('#segs').innerHTML = slides.map((_, i) => `<i class="${i < cur ? 'on' : i === cur ? 'now' : ''}"></i>`).join('');
+  $('#prev').disabled = cur === 0;
+  $('#next').textContent = cur === slides.length - 1 ? 'Finish' : 'Next ▶';
+  vp.querySelectorAll('[data-count]').forEach(el => {
+    if (reduce) return;
+    const to = +el.dataset.count, dec = +el.dataset.dec, t0 = performance.now(), D = 1000;
+    const tick = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = nf.format(+(to * e).toFixed(dec)); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  const cp = vp.querySelector('#copy');
+  if (cp) cp.onclick = async () => {
+    const txt = summaryText(R);
+    try{ await navigator.clipboard.writeText(txt); cp.textContent = 'Copied'; }
+    catch(_){ const ta = $('#copytxt'); ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); cp.textContent = 'Select and copy below'; }
+  };
+  const ot = vp.querySelector('#other'); if (ot) ot.onclick = exitStage;
+  const ag = vp.querySelector('#again'); if (ag) ag.onclick = () => go(0);
+}
+function go(i){ cur = Math.max(0, Math.min(slides.length - 1, i)); render(); }
+function next(){ if (cur === slides.length - 1) return exitStage(); go(cur + 1); }
+function exitStage(){ $('#stage').hidden = true; document.body.style.overflow = ''; $('#start').focus(); }
+$('#start').onclick = () => {
+  R = computeRecap(S, chosenYear); slides = buildSlides(R); cur = 0;
+  $('#stage').hidden = false; document.body.style.overflow = 'hidden'; render(); $('#next').focus();
+};
+$('#next').onclick = next;
+$('#prev').onclick = () => go(cur - 1);
+$('#exit').onclick = exitStage;
+$('#viewport').addEventListener('click', e => {
+  if (e.target.closest('button,a,textarea,input')) return;
+  const x = e.clientX / innerWidth; if (x < 0.3) go(cur - 1); else next();
+});
+addEventListener('keydown', e => {
+  if ($('#stage').hidden) return;
+  if (e.target.closest && e.target.closest('textarea')) return;
+  if (e.key === 'ArrowRight' || (e.key === ' ' && !(e.target.closest && e.target.closest('button')))){ e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); go(cur - 1); }
+  else if (e.key === 'Escape') exitStage();
+});
+</script>
+
+</body></html>
