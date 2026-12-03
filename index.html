@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="robots" content="noindex, nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Save Point Recap</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,7 +135,6 @@ footer{color:var(--muted);font-size:13px;border-top:2px solid var(--line);paddin
 .summary{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start}
 @media (max-width:720px){.summary{grid-template-columns:minmax(0,1fr);justify-items:start}}
 .summary .card{width:min(260px,100%)}
-.copybox{width:100%;max-width:560px;min-height:90px;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:10px;font:14px/1.5 var(--f-body)}
 .note{font-size:13px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.row .bar{width:var(--w)}}
 </style>
@@ -192,9 +191,9 @@ footer{color:var(--muted);font-size:13px;border-top:2px solid var(--line);paddin
   </section>
 
   <section class="how" aria-label="How to get your data">
-    <div class="step"><span class="n">STEP 1</span><h3>Request it</h3><p>In Discord, open <kbd>User Settings → Data &amp; Privacy</kbd> and choose <kbd>Request all of my data</kbd>. Tick Account, Messages, Servers and Activity.</p></div>
+    <div class="step"><span class="n">STEP 1</span><h3>Request it</h3><p>In Discord, open <kbd>User Settings → Data &amp; Privacy</kbd> and choose <kbd>Request all of my data</kbd>. Tick <kbd>Account</kbd>, <kbd>Your Activity</kbd>, <kbd>Messages</kbd> and <kbd>Servers</kbd>. You can leave the other boxes unticked.</p></div>
     <div class="step"><span class="n">STEP 2</span><h3>Wait for the email</h3><p>Discord emails a download link for <kbd>package.zip</kbd>. It often arrives within days but can take up to 30. The link expires, so download it soon.</p></div>
-    <div class="step"><span class="n">STEP 3</span><h3>Drop it here</h3><p>Pick the year you want. Messages give the core stats. Activity adds voice minutes and games, and takes longer to scan.</p></div>
+    <div class="step"><span class="n">STEP 3</span><h3>Drop it here</h3><p>Pick the year you want. Messages give the core stats. Your Activity adds voice minutes and games, and takes longer to scan.</p></div>
   </section>
 
   <footer>Save Point is a fan-made tool and is not made by, affiliated with or endorsed by Discord. Your package only contains messages you sent, so every stat here is about your side of the conversation. Times use this device's time zone.</footer>
@@ -207,7 +206,7 @@ footer{color:var(--muted);font-size:13px;border-top:2px solid var(--line);paddin
   </div>
   <div class="viewport" id="viewport"></div>
   <div class="navrow">
-    <span class="hint">SPACE / → NEXT · ← BACK</span>
+    <span class="hint">→ NEXT · ← BACK</span>
     <div class="btns"><button class="btn ghost" id="prev" aria-label="Previous">◀</button><button class="btn" id="next">Next ▶</button></div>
   </div>
 </div>
@@ -838,28 +837,100 @@ function buildSlides(r){
   list.push(() => `<div class="reveal"><div id="cardSlot"></div><div style="display:grid;gap:14px"><div class="kick">Your card</div>
     <h2 class="h">You are <span class="hl">${esc(ARCHETYPES[r.cardId].name)}</span>.</h2><p class="p">${esc(ARCHETYPES[r.cardId].line)}</p></div></div>`);
   list.push(() => {
-    const stats = [
-      [fmt(r.total), 'messages'], [r.streak.len + ' days', 'longest streak'],
-      [r.servers[0] ? r.servers[0].name : '—', 'top server'], [r.squad[0] ? r.squad[0].name : '—', 'player 2'],
-      [r.emoji[0] ? r.emoji[0].e : '—', 'top emoji'], [hr(r.peakHour), 'peak hour']
-    ];
-    if (r.act && r.act.voiceHours > 0.5) stats.push([fmt(r.act.voiceHours) + ' h', 'in voice']);
-    if (r.act && r.act.games[0]) stats.push([r.act.games[0].name, 'top game']);
+    const stats = summaryStats(r);
     return `<div class="kick">Save complete · ${esc(yl)}</div><div class="summary"><div id="cardSlot"></div><div style="display:grid;gap:16px;min-width:0">
       <div class="stats">${stats.map(s => `<div class="stat"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}</div>
-      <div class="btns"><button class="btn gold" id="copy">Copy summary</button>${S.years.size > 1 ? '<button class="btn ghost" id="other">Pick another year</button>' : ''}<button class="btn ghost" id="again">Watch again</button></div>
-      <textarea class="copybox" id="copytxt" hidden readonly aria-label="Summary text"></textarea>
-      <p class="note">Want the card as an image? Take a screenshot of this screen.</p></div></div>`;
+      <div class="btns"><button class="btn gold" id="savePng">Download PNG</button>${S.years.size > 1 ? '<button class="btn ghost" id="other">Pick another year</button>' : ''}<button class="btn ghost" id="again">Watch again</button></div>
+      <p class="note">Saves your card and stats as an image to share with friends.</p></div></div>`;
   });
   return list;
 }
-function summaryText(r){
-  const A = ARCHETYPES[r.cardId];
-  const parts = [`${fmt(r.total)} messages`, `${r.streak.len}-day streak`];
-  if (r.servers[0]) parts.push(`home: ${r.servers[0].name}`);
-  if (r.emoji[0]) parts.push(`top emoji ${r.emoji[0].e}`);
-  if (r.act && r.act.voiceHours > 0.5) parts.push(`${fmt(r.act.voiceHours)}h in voice`);
-  return `My ${r.year}${r.partial ? ' (so far)' : ''} on Discord: ${A.name}\n${parts.join(' · ')}\nMade with Save Point, an unofficial recap that runs on your own device.`;
+function summaryStats(r){
+  const stats = [
+    [fmt(r.total), 'messages'], [r.streak.len + ' days', 'longest streak'],
+    [r.servers[0] ? r.servers[0].name : '—', 'top server'], [r.squad[0] ? r.squad[0].name : '—', 'player 2'],
+    [r.emoji[0] ? r.emoji[0].e : '—', 'top emoji'], [hr(r.peakHour), 'peak hour']
+  ];
+  if (r.act && r.act.voiceHours > 0.5) stats.push([fmt(r.act.voiceHours) + ' h', 'in voice']);
+  if (r.act && r.act.games[0]) stats.push([r.act.games[0].name, 'top game']);
+  return stats;
+}
+
+/* ---------- shareable PNG of the end screen ---------- */
+function drawSprite(x, name, ox, oy, px, cA, cB, cC){
+  const col = { a: cA, b: cB, c: cC };
+  SPRITES[name].forEach((row, y) => [...row].forEach((ch, i) => { if (col[ch]){ x.fillStyle = col[ch]; x.fillRect(ox + i * px, oy + y * px, px, px); } }));
+}
+function fitText(x, s, max){
+  s = String(s);
+  if (x.measureText(s).width <= max) return s;
+  const ch = [...s];
+  while (ch.length && x.measureText(ch.join('') + '…').width > max) ch.pop();
+  return ch.join('') + '…';
+}
+function wrapText(x, s, max){
+  const out = []; let line = '';
+  for (const w of String(s).split(' ')){
+    const t = line ? line + ' ' + w : w;
+    if (line && x.measureText(t).width > max){ out.push(line); line = w; } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
+}
+async function makeSharePng(r){
+  const F = { d: '"Chakra Petch","Trebuchet MS",sans-serif', l: '"JetBrains Mono","Courier New",monospace', b: 'Figtree,"Segoe UI",sans-serif' };
+  try{ await Promise.all(['700 40px "Chakra Petch"', '700 20px "JetBrains Mono"', '500 22px Figtree'].map(f => document.fonts.load(f))); }catch(_){}
+  const A = ARCHETYPES[r.cardId], C = n => css(n);
+  const main = C(A.color), second = A.color === 'gold' ? C('pink') : C('gold');
+  const stats = summaryStats(r);
+  const W = 1080, rows = Math.ceil(stats.length / 2), statTop = 870, tileH = 118, gap = 20;
+  const H = statTop + rows * (tileH + gap) - gap + 130;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  // background + dot grid
+  x.fillStyle = C('void'); x.fillRect(0, 0, W, H);
+  x.fillStyle = C('line');
+  for (let gy = 14; gy < H; gy += 28) for (let gx = 14; gx < W; gx += 28){ x.beginPath(); x.arc(gx, gy, 1.5, 0, 7); x.fill(); }
+  // header
+  drawSprite(x, 'flag', 60, 52, 4, C('ink'), C('gold'));
+  x.fillStyle = C('ink'); x.textBaseline = 'middle'; x.font = `700 34px ${F.d}`; x.fillText('SAVE POINT', 116, 72);
+  x.textAlign = 'right'; x.fillStyle = C('gold'); x.font = `700 20px ${F.l}`;
+  x.fillText(`MY ${r.year}${r.partial ? ' SO FAR' : ''} ON DISCORD`, W - 60, 72);
+  x.textAlign = 'left';
+  // card
+  const cw = 440, ch = 616, cx = (W - cw) / 2, cy = 140;
+  x.fillStyle = '#0a0820'; x.fillRect(cx + 12, cy + 12, cw, ch);
+  x.fillStyle = main; x.fillRect(cx, cy, cw, ch);
+  x.fillStyle = C('void'); x.fillRect(cx + 6, cy + 6, cw - 12, ch - 12);
+  x.fillStyle = C('panel'); x.fillRect(cx + 12, cy + 12, cw - 24, ch - 24);
+  x.fillStyle = 'rgba(255,255,255,.025)'; for (let sy = cy + 15; sy < cy + ch - 12; sy += 4) x.fillRect(cx + 12, sy, cw - 24, 1);
+  x.fillStyle = main; x.font = `700 17px ${F.l}`;
+  x.fillText('SAVE POINT', cx + 36, cy + 48);
+  x.textAlign = 'right'; x.fillText(r.partial ? r.year + '*' : String(r.year), cx + cw - 36, cy + 48); x.textAlign = 'left';
+  drawSprite(x, A.sprite, cx + (cw - 220) / 2, cy + 92, 22, main, second, C('ink'));
+  let ty = cy + 380;
+  x.fillStyle = C('ink'); x.font = `700 44px ${F.d}`;
+  for (const ln of wrapText(x, A.name, cw - 72)){ x.fillText(ln, cx + 36, ty); ty += 46; }
+  x.fillStyle = C('muted'); x.font = `500 21px ${F.b}`; ty += 6;
+  for (const ln of wrapText(x, A.line, cw - 72)){ x.fillText(ln, cx + 36, ty); ty += 28; }
+  x.fillStyle = C('ink'); ty += 12; x.fillText(fitText(x, r.name, cw - 72), cx + 36, ty);
+  // kicker
+  x.textAlign = 'center'; x.fillStyle = C('gold'); x.font = `700 20px ${F.l}`;
+  x.fillText(`SAVE COMPLETE · ${r.partial ? r.year + ' SO FAR' : r.year}`, W / 2, statTop - 46);
+  x.textAlign = 'left';
+  // stat tiles
+  const tw = (W - 120 - gap) / 2;
+  stats.forEach((s, i) => {
+    const tx = 60 + (i % 2) * (tw + gap), tyy = statTop + Math.floor(i / 2) * (tileH + gap);
+    x.fillStyle = C('panel'); x.fillRect(tx, tyy, tw, tileH);
+    x.strokeStyle = C('line'); x.lineWidth = 3; x.strokeRect(tx + 1.5, tyy + 1.5, tw - 3, tileH - 3);
+    x.fillStyle = C('ink'); x.font = `700 40px ${F.d}`; x.fillText(fitText(x, s[0], tw - 48), tx + 24, tyy + 46);
+    x.fillStyle = C('muted'); x.font = `500 21px ${F.b}`; x.fillText(s[1], tx + 24, tyy + 90);
+  });
+  // footer
+  x.textAlign = 'center'; x.fillStyle = C('muted'); x.font = `500 19px ${F.l}`;
+  x.fillText('SAVE-POINT.INATOR.TECH · UNOFFICIAL, NOT AFFILIATED WITH DISCORD', W / 2, H - 60);
+  return await new Promise(res => cv.toBlob(res, 'image/png'));
 }
 function render(){
   const vp = $('#viewport');
@@ -875,11 +946,17 @@ function render(){
     const tick = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = nf.format(+(to * e).toFixed(dec)); if (k < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   });
-  const cp = vp.querySelector('#copy');
-  if (cp) cp.onclick = async () => {
-    const txt = summaryText(R);
-    try{ await navigator.clipboard.writeText(txt); cp.textContent = 'Copied'; }
-    catch(_){ const ta = $('#copytxt'); ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); cp.textContent = 'Select and copy below'; }
+  const sp = vp.querySelector('#savePng');
+  if (sp) sp.onclick = async () => {
+    sp.disabled = true; sp.textContent = 'Drawing…';
+    try{
+      const blob = await makeSharePng(R);
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `save-point-${R.year}.png`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      sp.textContent = 'Saved';
+    }catch(e){ console.error(e); sp.textContent = 'Could not save image'; }
+    setTimeout(() => { sp.disabled = false; sp.textContent = 'Download PNG'; }, 2000);
   };
   const ot = vp.querySelector('#other'); if (ot) ot.onclick = exitStage;
   const ag = vp.querySelector('#again'); if (ag) ag.onclick = () => go(0);
@@ -894,14 +971,9 @@ $('#start').onclick = () => {
 $('#next').onclick = next;
 $('#prev').onclick = () => go(cur - 1);
 $('#exit').onclick = exitStage;
-$('#viewport').addEventListener('click', e => {
-  if (e.target.closest('button,a,textarea,input')) return;
-  const x = e.clientX / innerWidth; if (x < 0.3) go(cur - 1); else next();
-});
 addEventListener('keydown', e => {
   if ($('#stage').hidden) return;
-  if (e.target.closest && e.target.closest('textarea')) return;
-  if (e.key === 'ArrowRight' || (e.key === ' ' && !(e.target.closest && e.target.closest('button')))){ e.preventDefault(); next(); }
+  if (e.key === 'ArrowRight'){ e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft'){ e.preventDefault(); go(cur - 1); }
   else if (e.key === 'Escape') exitStage();
 });
